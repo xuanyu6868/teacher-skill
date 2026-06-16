@@ -1,0 +1,4 @@
+﻿interface:
+  display_name: "Teacher Skill - 蒸馏老师"
+  short_description: "将老师变成AI - 提取教学能力、人格和知识"
+  default_prompt: "Use $teacher-skill to distill a teacher's teaching style, personality, and knowledge into an AI teacher skill."

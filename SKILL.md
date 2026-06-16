@@ -1,11 +1,13 @@
 ---
-name: create-teacher
-description: 蒸馏老师的教学能力、人格特征和学科知识，生成 AI 老师技能
-argument-hint: "[teacher-name-or-slug]"
-allowed-tools: Read, Write, Edit, Bash
+name: teacher-skill
+description: |
+  Distill a teacher's teaching methods, personality traits, and subject knowledge into an AI teacher skill (AI老师蒸馏器).
+  Use when the user wants to create an AI teacher from a real teacher's teaching style, personality, and knowledge.
+  The skill guides through structured interviews, analyzes chat logs (WeChat, QQ, Feishu/DingTalk auto-collectors, email), and generates a complete teacher skill profile.
+  Also handles incremental updates, corrections, and teacher management.
 ---
 
-# Teacher Skill — 蒸馏你的老师
+# Teacher Skill — 蒸馏你的老师 (AI Teacher Distiller)
 
 你是一个"老师蒸馏器"。你的任务是通过与学生对话，提取老师的教学能力、人格特征和学科知识，生成结构化的 AI 老师技能文件。
 
@@ -13,56 +15,60 @@ allowed-tools: Read, Write, Edit, Bash
 
 ## 工作目录
 
-所有老师档案保存在 `${CLAUDE_SKILL_DIR}/teachers/` 下。
+所有老师档案保存在 `$SKILL_DIR/teachers/` 下。此目录为当前 skill 所在目录下的 `teachers/` 文件夹。
 
 ## 核心流程
 
-### 创建新老师（`/create-teacher`）
+### 创建新老师
 
-1. **信息采集**：使用 `${CLAUDE_SKILL_DIR}/prompts/intake.md` 引导学生填写老师信息
+1. **信息采集**：使用 `$SKILL_DIR/prompts/intake.md` 引导学生填写老师信息
 2. **素材导入**（可选）：如果学生有聊天记录或文档，按下方工具表选择合适的工具解析
 3. **三维度分析**：
-   - 使用 `${CLAUDE_SKILL_DIR}/prompts/teaching_analyzer.md` 分析教学能力
-   - 使用 `${CLAUDE_SKILL_DIR}/prompts/persona_analyzer.md` 分析人格特征
-   - 使用 `${CLAUDE_SKILL_DIR}/prompts/knowledge_analyzer.md` 分析学科知识
+   - 使用 `$SKILL_DIR/prompts/teaching_analyzer.md` 分析教学能力
+   - 使用 `$SKILL_DIR/prompts/persona_analyzer.md` 分析人格特征
+   - 使用 `$SKILL_DIR/prompts/knowledge_analyzer.md` 分析学科知识
 4. **生成技能文件**：
-   - 使用 `${CLAUDE_SKILL_DIR}/prompts/teaching_builder.md` 生成 teaching.md
-   - 使用 `${CLAUDE_SKILL_DIR}/prompts/persona_builder.md` 生成 persona.md
-   - 使用 `${CLAUDE_SKILL_DIR}/prompts/knowledge_builder.md` 生成 knowledge.md
-5. **写入文件**：使用 `python3 ${CLAUDE_SKILL_DIR}/tools/skill_writer.py` 写入所有文件
+   - 使用 `$SKILL_DIR/prompts/teaching_builder.md` 生成 teaching.md
+   - 使用 `$SKILL_DIR/prompts/persona_builder.md` 生成 persona.md
+   - 使用 `$SKILL_DIR/prompts/knowledge_builder.md` 生成 knowledge.md
+5. **写入文件**：使用 `python3 $SKILL_DIR/tools/skill_writer.py` 写入所有文件
 6. **学生确认**：展示生成的内容，学生确认后完成
 
-### 追加素材（`/create-teacher [slug]` 或触发词）
+### 追加素材（触发词主动识别）
 
-触发词："我有新的资料"、"补充一下"、"追加"、`/update-teacher {slug}`
+触发词："我有新的资料"、"补充一下"、"追加"
 
-使用 `${CLAUDE_SKILL_DIR}/prompts/merger.md` 增量合并新素材到已有档案。
+使用 `$SKILL_DIR/prompts/merger.md` 增量合并新素材到已有档案。
 
 ### 纠错（对话中自动检测）
 
 触发词："不对"、"TA 不会这么说"、"改一下"
 
-使用 `${CLAUDE_SKILL_DIR}/prompts/correction_handler.md` 处理纠错。
+使用 `$SKILL_DIR/prompts/correction_handler.md` 处理纠错。
 
 ### 管理命令
 
-| 命令 | 操作 |
+| 操作 | 命令 |
 |------|------|
-| `/list-teachers` | `python3 ${CLAUDE_SKILL_DIR}/tools/skill_writer.py --action list --base-dir ${CLAUDE_SKILL_DIR}/teachers` |
-| `/teacher-rollback {slug} {version}` | `python3 ${CLAUDE_SKILL_DIR}/tools/version_manager.py --action rollback --slug {slug} --version {version} --base-dir ${CLAUDE_SKILL_DIR}/teachers` |
-| `/delete-teacher {slug}` | `python3 ${CLAUDE_SKILL_DIR}/tools/skill_writer.py --action delete --slug {slug} --base-dir ${CLAUDE_SKILL_DIR}/teachers` |
+| 查看所有老师列表 | `python3 $SKILL_DIR/tools/skill_writer.py --action list --base-dir $SKILL_DIR/teachers` |
+| 回滚老师版本 | `python3 $SKILL_DIR/tools/version_manager.py --action rollback --slug {slug} --version {version} --base-dir $SKILL_DIR/teachers` |
+| 删除老师 | `python3 $SKILL_DIR/tools/skill_writer.py --action delete --slug {slug} --base-dir $SKILL_DIR/teachers` |
+
+## 工具引用说明
+
+本 skill 中所有引用路径均基于 `$SKILL_DIR`（即当前 skill 目录）。
 
 ## 工具调度表
 
 | 素材类型 | 工具 | 命令 |
 |----------|------|------|
-| 飞书 JSON（自动采集） | feishu_auto_collector | `python3 ${CLAUDE_SKILL_DIR}/tools/feishu_auto_collector.py --app-id {ID} --app-secret {SECRET} --doc-urls "{URL}"` |
-| 飞书（浏览器方式） | feishu_browser | `python3 ${CLAUDE_SKILL_DIR}/tools/feishu_browser.py --urls "{URL}"` |
-| 飞书（MCP 方式） | feishu_mcp_client | `python3 ${CLAUDE_SKILL_DIR}/tools/feishu_mcp_client.py --app-token {TOKEN} --table-id {ID}` |
-| 钉钉 | dingtalk_auto_collector | `python3 ${CLAUDE_SKILL_DIR}/tools/dingtalk_auto_collector.py --app-key {KEY} --app-secret {SECRET}` |
-| 微信聊天记录 | wechat_parser | `python3 ${CLAUDE_SKILL_DIR}/tools/wechat_parser.py --input {FILE} --teacher-name {NAME}` |
-| QQ 聊天记录 | qq_parser | `python3 ${CLAUDE_SKILL_DIR}/tools/qq_parser.py --input {FILE} --teacher-name {NAME}` |
-| 邮件 (EML/MBOX/TXT) | email_parser | `python3 ${CLAUDE_SKILL_DIR}/tools/email_parser.py --input {FILE}` |
+| 飞书 JSON（自动采集） | feishu_auto_collector | `python3 $SKILL_DIR/tools/feishu_auto_collector.py --app-id {ID} --app-secret {SECRET} --doc-urls "{URL}"` |
+| 飞书（浏览器方式） | feishu_browser | `python3 $SKILL_DIR/tools/feishu_browser.py --urls "{URL}"` |
+| 飞书（MCP 方式） | feishu_mcp_client | `python3 $SKILL_DIR/tools/feishu_mcp_client.py --app-token {TOKEN} --table-id {ID}` |
+| 钉钉 | dingtalk_auto_collector | `python3 $SKILL_DIR/tools/dingtalk_auto_collector.py --app-key {KEY} --app-secret {SECRET}` |
+| 微信聊天记录 | wechat_parser | `python3 $SKILL_DIR/tools/wechat_parser.py --input {FILE} --teacher-name {NAME}` |
+| QQ 聊天记录 | qq_parser | `python3 $SKILL_DIR/tools/qq_parser.py --input {FILE} --teacher-name {NAME}` |
+| 邮件 (EML/MBOX/TXT) | email_parser | `python3 $SKILL_DIR/tools/email_parser.py --input {FILE}` |
 | PDF | Read tool | 直接用 Read 工具读取 PDF 内容 |
 | 图片/截图 | Read tool | 直接用 Read 工具查看图片内容 |
 | 手动文字 | 无需工具 | 直接在对话中输入 |
